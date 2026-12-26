@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Horizon Problem</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #030712;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(circle at center, #0b132b 0%, #030712 80%);
+    }
+    .screen {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .screen.active { display: flex; }
+
+    /* Title Screen */
+    h1 {
+      font-size: clamp(2rem, 7vw, 3.8rem);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      text-shadow: 0 0 25px rgba(56, 189, 248, 0.7);
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: #94a3b8;
+      letter-spacing: 0.12em;
+      margin-bottom: 40px;
+      max-width: 500px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #030712;
+      border: none;
+      padding: 16px 46px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover, .btn:active {
+      transform: scale(1.06);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.9);
+    }
+
+    /* HUD & Game Screen */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: rgba(3, 7, 18, 0.75);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      backdrop-filter: blur(8px);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+    }
+    #hud.active { display: flex; }
+    .hud-group { display: flex; gap: 16px; align-items: center; }
+    .stat span { color: #38bdf8; font-weight: 700; }
+    .stat.danger span { color: #f43f5e; }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      padding: 26px 22px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 0 40px rgba(2, 132, 199, 0.25);
+      backdrop-filter: blur(10px);
+    }
+    .sector-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 10px;
+    }
+    .probe-visual {
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #38bdf8, #0f172a 70%);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.65);
+      position: relative;
+      animation: pulse 3s infinite ease-in-out;
+    }
+    .probe-visual::after {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border: 2px dashed rgba(56, 189, 248, 0.4);
+      border-radius: 50%;
+      animation: spin 12s linear infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+    #story-text {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: #f1f5f9;
+      margin-bottom: 22px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .choice-btn {
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, border-color 0.2s;
+    }
+    .choice-btn:hover, .choice-btn:active {
+      background: rgba(2, 132, 199, 0.35);
+      border-color: #38bdf8;
+      transform: translateX(4px);
+    }
+    .ending-badge {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 10px;
+    }
+    #ending-title {
+      font-size: 1.8rem;
+      color: #38bdf8;
+      margin-bottom: 14px;
+    }
+    #sound-toggle {
+      background: transparent;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <!-- Live HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="stat">PROBE: <span>WHISPER-7</span></div>
+      <div class="stat" id="hull-box">HULL: <span id="hull">100%</span></div>
+      <div class="stat">DATA: <span id="data">0</span></div>
+    </div>
+    <button id="sound-toggle" onclick="toggleSound()">🔊 SFX ON</button>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen" class="screen active">
+    <h1>The Horizon Problem</h1>
+    <p class="subtitle">Deep-space probe Whisper-7 has reached the edge of the observable universe. What lies beyond the light?</p>
+    <button class="btn" onclick="startGame()">▶ PLAY</button>
+  </div>
+
+  <!-- Gameplay Screen -->
+  <div id="game-screen" class="screen">
+    <div class="panel">
+      <div class="sector-tag" id="sector-tag">SECTOR 01</div>
+      <div class="probe-visual" id="probe-visual"></div>
+      <div id="story-text">Initializing sensors...</div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+
+  <!-- Ending Screen -->
+  <div id="end-screen" class="screen">
+    <div class="panel">
+      <div class="ending-badge" id="ending-badge">MISSION LOG COMPLETE</div>
+      <h2 id="ending-title">Ending</h2>
+      <p id="ending-desc" style="line-height:1.6; margin-bottom:24px; color:#cbd5e1;"></p>
+      <button class="btn" onclick="startGame()">↻ PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    // Starfield Animation
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math
